@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Turnamen Ludo Natal</title>
+<meta name="claude:search" content="Aplikasi turnamen Ludo bertema Natal untuk 10 tim berisi dua pemain. Tim diundi ke Grup A dan Grup B, bermain round-robin, klasemen otomatis, lalu 3 tim terbaik tiap grup lolos ke bagan gugur sampai final. Tampilan merah, hijau, dan emas dengan salju.">
+<style>
+:root{--bg:#fff7ea;--tx:#2b1a14;--card:#ffffff;--bd:#e9d6bd;--red:#c62828;--grn:#1b6b3a;--gold:#d9a521;--mut:#7a6555;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f2a1d;--tx:#fff3e0;--card:#173a29;--bd:#2c5a41;--red:#ef5350;--grn:#66bb6a;--gold:#f2c14e;--mut:#b9cdbd}}
+:root[data-theme="dark"]{--bg:#0f2a1d;--tx:#fff3e0;--card:#173a29;--bd:#2c5a41;--red:#ef5350;--grn:#66bb6a;--gold:#f2c14e;--mut:#b9cdbd}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Georgia,"Times New Roman",serif;min-height:100vh}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.snow span{position:absolute;top:-20px;color:#fff;opacity:.8;animation:f linear infinite}
+@keyframes f{to{transform:translateY(105vh) translateX(30px)}}
+main{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:16px}
+header{text-align:center;padding:12px 0}
+h1{margin:0;font-size:1.9rem;color:var(--red)}header p{margin:4px 0;color:var(--mut)}
+nav{display:flex;gap:8px;justify-content:center;margin:12px 0;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 14px}
+nav button.on,.pri{background:var(--red);color:#fff;border-color:var(--red)}
+.sec{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+.sec h2{margin:0 0 10px;color:var(--grn);font-size:1.25rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.tm{border:1px dashed var(--bd);border-radius:10px;padding:8px;display:grid;gap:4px}
+input{font:inherit;width:100%;padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx)}
+.tm input:first-child{font-weight:bold}
+.badge{font-size:.75rem;background:var(--gold);color:#3b2a00;border-radius:99px;padding:1px 8px;justify-self:start}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{padding:6px 8px;text-align:center;border-bottom:1px solid var(--bd)}td:nth-child(2),th:nth-child(2){text-align:left}
+tr.q td{background:color-mix(in srgb,var(--grn) 18%,transparent);font-weight:bold}
+.m{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin:6px 0}
+.m button{width:100%}.m button.w{background:var(--grn);color:#fff;border-color:var(--grn)}
+.m span{color:var(--mut);font-size:.8rem}
+.m button:disabled{opacity:.6;cursor:default}
+.rd h3{margin:10px 0 4px;color:var(--red)}
+.champ{text-align:center;font-size:1.4rem;padding:14px;color:var(--gold);font-weight:bold}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+small{color:var(--mut)}
+</style></head><body>
+<div class="snow" id="snow"></div>
+<main>
+<header><h1>🎄 Turnamen Ludo Natal 🎅</h1><p>10 tim · 2 pemain per tim · Grup A &amp; B · 3 tim terbaik tiap grup lolos</p></header>
+<nav id="nav"></nav>
+<div id="app"></div>
+</main>
+<script>
+const sn=document.getElementById('snow');
+for(let i=0;i<28;i++){const s=document.createElement('span');s.textContent='❄';s.style.left=Math.random()*100+'%';s.style.fontSize=(10+Math.random()*14)+'px';s.style.animationDuration=(8+Math.random()*10)+'s';s.style.animationDelay=(-Math.random()*12)+'s';sn.appendChild(s)}
+const def=()=>({t:Array.from({length:10},(_,i)=>({n:'Tim '+(i+1),a:'Pemain '+(2*i+1),b:'Pemain '+(2*i+2),g:i<5?'A':'B'})),r:{},k:{},tab:'tim'});
+let S=null;try{S=JSON.parse(localStorage.getItem('ludo-natal'))}catch(e){}
+if(!S||!S.t)S=def();
+const save=()=>{try{localStorage.setItem('ludo-natal',JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const grp=g=>S.t.map((x,i)=>({...x,i})).filter(x=>x.g===g);
+const pairs=g=>{const m=grp(g),o=[];for(let i=0;i<m.length;i++)for(let j=i+1;j<m.length;j++)o.push([m[i].i,m[j].i]);return o};
+const key=(a,b)=>a+'-'+b;
+function table(g){const rows=grp(g).map(x=>({...x,w:0,l:0}));
+ pairs(g).forEach(([a,b])=>{const v=S.r[key(a,b)];if(v==null)return;const ra=rows.find(x=>x.i===a),rb=rows.find(x=>x.i===b);if(v===0){ra.w++;rb.l++}else{rb.w++;ra.l++}});
+ rows.forEach(x=>x.p=x.w*3);
+ return rows.sort((a,b)=>b.p-a.p||b.w-a.w||a.n.localeCompare(b.n))}
+const done=g=>pairs(g).every(([a,b])=>S.r[key(a,b)]!=null);
+const seed=(g,n)=>done(g)?table(g)[n-1]:null;
+const W=id=>S.k[id]?P(id)[S.k[id]==='a'?0:1]:null;
+function P(id){return{qf1:[seed('A',2),seed('B',3)],qf2:[seed('B',2),seed('A',3)],sf1:[seed('A',1),W('qf1')],sf2:[seed('B',1),W('qf2')],f:[W('sf1'),W('sf2')]}[id]}
+const LB={qf1:['Peringkat 2 Grup A','Peringkat 3 Grup B'],qf2:['Peringkat 2 Grup B','Peringkat 3 Grup A'],sf1:['Juara Grup A','Pemenang QF1'],sf2:['Juara Grup B','Pemenang QF2'],f:['Pemenang SF1','Pemenang SF2']};
+const DEP={qf1:['sf1','f'],qf2:['sf2','f'],sf1:['f'],sf2:['f']};
+const set=(k,v)=>{const m=S.r;m[k]=m[k]===v?null:v;if(m[k]==null)delete m[k];save();R()};
+const pick=(id,v)=>{S.k[id]=S.k[id]===v?undefined:v;if(S.k[id]===undefined)delete S.k[id];(DEP[id]||[]).forEach(d=>delete S.k[d]);save();R()};
+const tab=t=>{S.tab=t;save();R()};
+const edit=(i,f,v)=>{S.t[i][f]=v;save();R()};
+function draw(){if(!confirm('Acak ulang grup? Semua skor akan direset.'))return;
+ const a=[...S.t];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ a.forEach((x,i)=>x.g=i<5?'A':'B');S.t=a;S.r={};S.k={};save();R()}
+function reset(){if(!confirm('Reset semua skor dan bagan?'))return;S.r={};S.k={};save();R()}
+function R(){
+ document.getElementById('nav').innerHTML=[['tim','👥 Tim'],['grup','🎁 Grup'],['bagan','🏆 Bagan']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" onclick="tab('${k}')">${l}</button>`).join('');
+ const el=document.getElementById('app');
+ if(S.tab==='tim'){
+  el.innerHTML=`<div class="bar"><button class="pri" onclick="draw()">🎲 Acak undian grup</button><button onclick="reset()">♻️ Reset skor</button></div>
+  <div class="sec"><h2>Daftar 10 tim</h2><div class="grid">${S.t.map((x,i)=>`<div class="tm"><input value="${esc(x.n)}" onchange="edit(${i},'n',this.value)" aria-label="Nama tim"><input value="${esc(x.a)}" onchange="edit(${i},'a',this.value)" aria-label="Pemain 1"><input value="${esc(x.b)}" onchange="edit(${i},'b',this.value)" aria-label="Pemain 2"><span class="badge">Grup ${x.g}</span></div>`).join('')}</div></div>`;
+ }else if(S.tab==='grup'){
+  el.innerHTML=['A','B'].map(g=>{const tb=table(g),mp=pairs(g);
+   return `<div class="sec"><h2>Grup ${g} ${done(g)?'✅':''}</h2><div class="tw"><table><tr><th>#</th><th>Tim</th><th>M</th><th>K</th><th>Poin</th></tr>${tb.map((x,i)=>`<tr class="${i<3?'q':''}"><td>${i+1}</td><td>${esc(x.n)}<br><small>${esc(x.a)} &amp; ${esc(x.b)}</small></td><td>${x.w}</td><td>${x.l}</td><td>${x.p}</td></tr>`).join('')}</table></div>
+   <small>3 tim teratas (hijau) lolos · Menang = 3 poin · Seri poin diurutkan jumlah menang, lalu nama.</small>
+   <h3 style="color:var(--red)">Jadwal &amp; hasil (klik pemenang)</h3>${mp.map(([a,b],n)=>{const v=S.r[key(a,b)];return `<div class="m"><button class="${v===0?'w':''}" onclick="set('${key(a,b)}',0)">${esc(S.t[a].n)}</button><span>#${n+1}</span><button class="${v===1?'w':''}" onclick="set('${key(a,b)}',1)">${esc(S.t[b].n)}</button></div>`}).join('')}</div>`}).join('');
+ }else{
+  const rd=[['Perempat final','qf1','qf2'],['Semifinal','sf1','sf2'],['Final','f']];
+  const names={qf1:'QF1',qf2:'QF2',sf1:'SF1',sf2:'SF2',f:'Final'};
+  const f=W('f');
+  el.innerHTML=`<div class="sec rd"><h2>Babak gugur · 6 tim lolos</h2><small>Juara grup langsung ke semifinal. Peringkat 2 &amp; 3 bermain di perempat final. Bagan terbuka setelah semua laga grup selesai.</small>
+  ${rd.map(r=>`<h3>${r[0]}</h3>`+r.slice(1).map(id=>{const p=P(id),k=S.k[id];
+   const b=(i,c)=>`<button ${p[i]?'':'disabled'} class="${k===c?'w':''}" onclick="pick('${id}','${c}')">${p[i]?esc(p[i].n):LB[id][i]}</button>`;
+   return `<div class="m">${b(0,'a')}<span>${names[id]}</span>${b(1,'b')}</div>`}).join('')).join('')}
+  ${f?`<div class="champ">🎅🏆 Juara: ${esc(f.n)}<br><small>${esc(f.a)} &amp; ${esc(f.b)}</small></div>`:''}</div>`;
+ }
+}
+R();
+</script></body></html>
